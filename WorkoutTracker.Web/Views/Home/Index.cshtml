@@ -1,0 +1,110 @@
+﻿@using WorkoutTracker.Web.Models.ViewModels
+@model HomeDashboardViewModel
+
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="container mt-4">
+    @if (!Model.IsAuthenticated)
+    {
+        <div class="row">
+            <div class="col-md-8">
+                <h1 class="display-5 mb-3">Welcome to WorkoutTracker</h1>
+                <p class="lead">
+                    Build workouts, schedule your training week, and track your progress.
+                </p>
+                <p>
+                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary me-2">
+                        Log in
+                    </a>
+                    <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-primary">
+                        Register
+                    </a>
+                </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <h2 class="mb-3">Upcoming 14 Days</h2>
+        <p class="text-muted">Here’s what you have scheduled for the next few weeks.</p>
+
+        <div class="row row-cols-1 row-cols-md-4 row-cols-lg-7 g-3 mt-2">
+            @foreach (var day in Model.Next7Days)
+            {
+                var isToday = day.Date.Date == DateTime.Today;
+                var hasWorkouts = day.ScheduledWorkouts.Any();
+
+                <div class="col">
+                    <div class="card h-100 @(isToday ? "border-primary" : "")">
+                        <div class="card-header py-2 @(isToday ? "bg-primary text-white" : "bg-light")">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="small">
+                                        @day.Date.ToString("ddd")
+                                    </div>
+                                    <strong>@day.Date.ToString("MMM d")</strong>
+                                </div>
+                                @if (isToday)
+                                {
+                                    <span class="badge bg-light text-primary">Today</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-body p-2">
+                            @if (!hasWorkouts)
+                            {
+                                <div class="text-muted small">
+                                    No workouts scheduled.
+                                </div>
+                            }
+                            else
+                            {
+                                @foreach (var item in day.ScheduledWorkouts)
+                                {
+                                    <div class="mb-2">
+                                        <div class="fw-semibold small">
+                                            @item.WorkoutName
+                                            @if (!string.IsNullOrEmpty(item.DisplayTime))
+                                            {
+                                                <span class="text-muted ms-1">@item.DisplayTime</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(item.Notes))
+                                        {
+                                            <div class="text-muted very-small">
+                                                @item.Notes
+                                            </div>
+                                        }
+                                        @if (item.Completed)
+                                        {
+                                            <span class="badge bg-success bg-opacity-75 small">Done</span>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                        <div class="card-footer py-2 text-end">
+                            <a asp-controller="ScheduledWorkouts"
+                               asp-action="Create"
+                               asp-route-date="@day.Date.ToString("yyyy-MM-dd")"
+                               class="btn btn-sm btn-outline-primary">
+                                Add
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="mt-4 d-flex justify-content-between">
+            <a asp-controller="Workouts" asp-action="Index" class="btn btn-outline-secondary">
+                Manage Workouts
+            </a>
+            <a asp-controller="ScheduledWorkouts" asp-action="Index" class="btn btn-outline-primary">
+                Full Schedule
+            </a>
+        </div>
+    }
+</div>

@@ -1,0 +1,120 @@
+﻿@using WorkoutTracker.Web.Models.ViewModels
+@model IDictionary<DateTime, List<ScheduledWorkoutListItemViewModel>>
+
+@{
+    ViewData["Title"] = "Schedule";
+
+    var currentMonth = (DateTime)ViewBag.CurrentMonth;
+    var prevMonth = (DateTime)ViewBag.PreviousMonth;
+    var nextMonth = (DateTime)ViewBag.NextMonth;
+
+    string monthLabel = currentMonth.ToString("MMMM yyyy");
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Schedule</h2>
+        <a asp-controller="Workouts" asp-action="Index" class="btn btn-outline-secondary">
+            Back to Workouts
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="btn-group">
+            <a asp-controller="ScheduledWorkouts"
+               asp-action="Index"
+               asp-route-month="@prevMonth.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-secondary">&laquo; @prevMonth.ToString("MMM")</a>
+            <button type="button" class="btn btn-light" disabled>@monthLabel</button>
+            <a asp-controller="ScheduledWorkouts"
+               asp-action="Index"
+               asp-route-month="@nextMonth.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-secondary">@nextMonth.ToString("MMM") &raquo;</a>
+        </div>
+
+        <a asp-controller="ScheduledWorkouts" asp-action="Create" class="btn btn-primary">
+            Schedule Workout
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted">No workouts scheduled for @monthLabel.</p>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var dayGroup in Model.OrderBy(kv => kv.Key))
+            {
+                var date = dayGroup.Key;
+                var items = dayGroup.Value;
+
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0">@date.ToString("dddd, MMMM d")</h5>
+                        <a asp-controller="ScheduledWorkouts"
+                           asp-action="Create"
+                           asp-route-date="@date.ToString("yyyy-MM-dd")"
+                           class="btn btn-sm btn-outline-primary">
+                            Add Workout
+                        </a>
+                    </div>
+
+                    @foreach (var item in items)
+                    {
+                        <div class="card mb-2">
+                            <div class="card-body p-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>@item.WorkoutName</strong>
+                                        @if (!string.IsNullOrEmpty(item.DisplayTime))
+                                        {
+                                            <span class="text-muted ms-2">@item.DisplayTime</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(item.Notes))
+                                        {
+                                            <div class="text-muted small">@item.Notes</div>
+                                        }
+                                    </div>
+                                    <div class="text-end">
+                                        @if (item.Completed)
+                                        {
+                                            <span class="badge bg-success">Completed</span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="mt-2 d-flex justify-content-end gap-2">
+                                    <a asp-controller="WorkoutSessions"
+                                       asp-action="Start"
+                                       asp-route-scheduledWorkoutId="@item.Id"
+                                       class="btn btn-sm btn-success">
+                                        Start
+                                    </a>
+
+                                    <a asp-controller="ScheduledWorkouts"
+                                       asp-action="Edit"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Edit
+                                    </a>
+
+                                    <form asp-controller="ScheduledWorkouts"
+                                          asp-action="Delete"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                onclick="return confirm('Remove this scheduled workout?');">
+                                            Remove
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

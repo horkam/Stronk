@@ -1,0 +1,105 @@
+﻿@using WorkoutTracker.Web.Models.ViewModels
+@model WorkoutSessionPerformViewModel
+
+@{
+    ViewData["Title"] = "Workout Session";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>@Model.WorkoutName</h2>
+            @if (Model.ScheduledDate.HasValue)
+            {
+                <div class="text-muted">
+                    Scheduled for @Model.ScheduledDate.Value.ToString("dddd, MMMM d")
+                </div>
+            }
+        </div>
+        <a asp-controller="ScheduledWorkouts"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to Schedule
+        </a>
+    </div>
+
+    <form asp-controller="WorkoutSessions" asp-action="Perform" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="SessionId" />
+
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Exercise</th>
+                        <th style="width: 6rem;">Set</th>
+                        <th style="width: 7rem;">Target Reps</th>
+                        <th style="width: 8rem;">Target Wt</th>
+                        <th style="width: 7rem;">Reps</th>
+                        <th style="width: 8rem;">Weight</th>
+                        <th>Notes</th>
+                        <th style="width: 6rem;">Done</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Sets.Count; i++)
+                    {
+                        var set = Model.Sets[i];
+                        <tr>
+                            <td>
+                                @set.MotionName
+                                <input type="hidden" name="Sets[@i].Id" value="@set.Id" />
+                                <input type="hidden" name="Sets[@i].MotionName" value="@set.MotionName" />
+                                <input type="hidden" name="Sets[@i].SetNumber" value="@set.SetNumber" />
+                                <input type="hidden" name="Sets[@i].TargetReps" value="@set.TargetReps" />
+                                <input type="hidden" name="Sets[@i].TargetWeight" value="@(set.TargetWeight ?? 0)" />
+                            </td>
+                            <td class="text-center">@set.SetNumber</td>
+                            <td class="text-center">@set.TargetReps</td>
+                            <td class="text-center">
+                                @(set.TargetWeight?.ToString("0.##") ?? "-")
+                            </td>
+                            <td>
+                                <input type="number"
+                                       class="form-control form-control-sm"
+                                       name="Sets[@i].ActualReps"
+                                       value="@(set.ActualReps?.ToString() ?? "")"
+                                       min="0" />
+                            </td>
+                            <td>
+                                <input type="number"
+                                       step="0.1"
+                                       class="form-control form-control-sm"
+                                       name="Sets[@i].ActualWeight"
+                                       value="@(set.ActualWeight?.ToString() ?? "")" />
+                            </td>
+                            <td>
+                                <input type="text"
+                                       class="form-control form-control-sm"
+                                       name="Sets[@i].Notes"
+                                       value="@(set.Notes ?? "")" />
+                            </td>
+                            <td class="text-center">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       name="Sets[@i].IsCompleted"
+                                       value="true"
+                                       @(set.IsCompleted ? "checked" : "") />
+                                <input type="hidden" name="Sets[@i].IsCompleted" value="false" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-between">
+            <button type="submit" class="btn btn-primary">
+                Save Progress
+            </button>
+            <button type="submit" class="btn btn-success">
+                Save &amp; Finish
+            </button>
+        </div>
+    </form>
+</div>

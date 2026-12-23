@@ -1,0 +1,72 @@
+﻿@model IEnumerable<WorkoutTracker.Web.Areas.Admin.Controllers.UserListItemViewModel>
+
+@{
+    ViewData["Title"] = "Manage Users";
+}
+
+<div class="container mt-4">
+    <h2>Manage Users</h2>
+
+    <div class="mb-3">
+        <input id="userSearch" class="form-control" placeholder="Search users..." />
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover" id="usersTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Email</th>
+                    <th>Name</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr class="@(user.IsLockedOut ? "table-danger" : "")">
+                        <td>@user.Email</td>
+                        <td>@user.DisplayName</td>
+                        <td>@(string.IsNullOrEmpty(user.Roles) ? "User" : user.Roles)</td>
+                        <td>
+                            @if (user.IsLockedOut)
+                            {
+                                <span class="badge bg-danger">Locked</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                        </td>
+                        <td>
+                            <form asp-area="Admin"
+                                  asp-controller="Users"
+                                  asp-action="ToggleLockout"
+                                  method="post"
+                                  class="d-inline">
+                                <input type="hidden" name="id" value="@user.UserId" />
+                                <button type="submit" class="btn btn-sm @(user.IsLockedOut ? "btn-success" : "btn-warning")">
+                                    @(user.IsLockedOut ? "Unlock" : "Lock")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $("#userSearch").on("keyup", function () {
+                const value = $(this).val().toString().toLowerCase();
+                $("#usersTable tbody tr").filter(function () {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+                });
+            });
+        });
+    </script>
+}

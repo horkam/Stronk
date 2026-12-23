@@ -1,0 +1,137 @@
+﻿@using WorkoutTracker.Web.Models.ViewModels
+@model WorkoutMotionsIndexViewModel
+
+@{
+    ViewData["Title"] = "Motions";
+}
+
+<div class="container mt-4">
+    <h2>Motions</h2>
+
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div class="alert alert-danger">@ViewBag.ErrorMessage</div>
+    }
+
+    @if (ViewBag.SuccessMessage != null)
+    {
+        <div class="alert alert-success">@ViewBag.SuccessMessage</div>
+    }
+
+    <p class="text-muted">
+        Approved motions are shared across the site. Your motions are ones you created
+        yourself and are only available to you unless an administrator approves them.
+        Once approved, a user motion becomes part of the Approved Motions list.
+    </p>
+
+    <div class="row">
+        <!-- Approved motions -->
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success bg-opacity-10">
+                    <h5 class="mb-0">Approved Motions</h5>
+                    <small class="text-muted">
+                        Global motions available to all users.
+                    </small>
+                </div>
+                <div class="card-body p-0">
+                    @if (!Model.ApprovedMotions.Any())
+                    {
+                        <div class="p-3 text-muted">
+                            No approved motions yet.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Primary Muscle</th>
+                                        <th>Description</th>
+                                        <th>Default</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var motion in Model.ApprovedMotions)
+                                    {
+                                        <tr>
+                                            <td>@motion.Name</td>
+                                            <td>@(motion.PrimaryMuscleGroup ?? "-")</td>
+                                            <td>@(string.IsNullOrWhiteSpace(motion.Description) ? "-" : motion.Description)</td>
+                                            <td>
+                                                @if (motion.IsDefault)
+                                                {
+                                                    <span class="badge bg-primary">Default</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- User motions -->
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info bg-opacity-10">
+                    <h5 class="mb-0">Your Motions</h5>
+                    <small class="text-muted">
+                        Motions you created. They may be pending approval. You can delete
+                        motions that are not used in any workouts.
+                    </small>
+                </div>
+                <div class="card-body p-0">
+                    @if (!Model.UserMotions.Any())
+                    {
+                        <div class="p-3 text-muted">
+                            You do not have any user motions yet.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Primary Muscle</th>
+                                        <th>Description</th>
+                                        <th style="width: 1%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var motion in Model.UserMotions)
+                                    {
+                                        <tr>
+                                            <td>@motion.Name</td>
+                                            <td>@(motion.PrimaryMuscleGroup ?? "-")</td>
+                                            <td>@(string.IsNullOrWhiteSpace(motion.Description) ? "-" : motion.Description)</td>
+                                            <td class="text-nowrap">
+                                                <form asp-action="Delete"
+                                                      asp-route-id="@motion.Id"
+                                                      method="post"
+                                                      class="d-inline">
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            onclick="return confirm('Delete this motion? This cannot be undone.');">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

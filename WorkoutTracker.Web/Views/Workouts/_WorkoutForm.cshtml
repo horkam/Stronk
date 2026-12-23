@@ -1,0 +1,194 @@
+﻿@using WorkoutTracker.Web.Models.ViewModels
+@using WorkoutTracker.Web.Models
+@model WorkoutEditViewModel
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Notes" class="form-label"></label>
+    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Notes" class="text-danger"></span>
+</div>
+
+<hr />
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Exercises</h5>
+    <div class="btn-group">
+        <button type="button" id="addExerciseButton" class="btn btn-sm btn-outline-primary">
+            Add Exercise
+        </button>
+        <button type="button" id="addMotionButton" class="btn btn-sm btn-outline-secondary">
+            Add Motion
+        </button>
+    </div>
+</div>
+
+<input type="hidden" id="nextExerciseIndex"
+       value="@(Model.WorkoutExercises?.Count ?? 0)" />
+
+<div class="table-responsive">
+    <table class="table table-sm table-bordered align-middle" id="exerciseTable">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 35%;">Motion</th>
+                <th style="width: 10%;">Sets</th>
+                <th style="width: 10%;">Reps</th>
+                <th style="width: 15%;">Weight</th>
+                <th style="width: 20%;">Order</th>
+                <th style="width: 10%;"></th>
+            </tr>
+        </thead>
+        <tbody id="exerciseTableBody">
+            @{
+                var existingExercises = Model.WorkoutExercises ?? new List<WorkoutExerciseItemViewModel>();
+            }
+
+            @for (var index = 0; index < existingExercises.Count; index++)
+            {
+                var exercise = existingExercises[index];
+                <tr class="exercise-row">
+                    <td>
+                        <select class="form-select"
+                                name="WorkoutExercises[@index].WorkoutMotionId">
+                            <option value="">-- select motion --</option>
+
+                            @foreach (var motion in Model.AvailableMotions)
+                            {
+                                if (motion.Id == exercise.WorkoutMotionId)
+                                {
+                                    <option value="@motion.Id" selected="selected">@motion.Name</option>
+                                }
+                                else
+                                {
+                                    <option value="@motion.Id">@motion.Name</option>
+                                }
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control"
+                               name="WorkoutExercises[@index].DefaultSets"
+                               value="@exercise.DefaultSets"
+                               min="1" />
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control"
+                               name="WorkoutExercises[@index].DefaultReps"
+                               value="@exercise.DefaultReps"
+                               min="1" />
+                    </td>
+                    <td>
+                        <input type="number"
+                               step="0.1"
+                               class="form-control"
+                               name="WorkoutExercises[@index].DefaultWeight"
+                               value="@(exercise.DefaultWeight ?? 0)" />
+                    </td>
+                    <td>
+                        <input type="number"
+                               class="form-control display-order-input"
+                               name="WorkoutExercises[@index].DisplayOrder"
+                               value="@exercise.DisplayOrder"
+                               readonly />
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-secondary move-up-button">Up</button>
+                            <button type="button" class="btn btn-outline-secondary move-down-button">Down</button>
+                            <button type="button" class="btn btn-outline-danger remove-exercise-button">X</button>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<table class="d-none">
+    <tbody id="exerciseRowTemplate">
+        <tr class="exercise-row">
+            <td>
+                <select class="form-select"
+                        name="WorkoutExercises[__index__].WorkoutMotionId">
+                    <option value="">-- select motion --</option>
+                    @foreach (var motion in Model.AvailableMotions)
+                    {
+                        <option value="@motion.Id">@motion.Name</option>
+                    }
+                </select>
+            </td>
+            <td>
+                <input type="number"
+                       class="form-control"
+                       name="WorkoutExercises[__index__].DefaultSets"
+                       value="3" min="1" />
+            </td>
+            <td>
+                <input type="number"
+                       class="form-control"
+                       name="WorkoutExercises[__index__].DefaultReps"
+                       value="10" min="1" />
+            </td>
+            <td>
+                <input type="number"
+                       step="0.1"
+                       class="form-control"
+                       name="WorkoutExercises[__index__].DefaultWeight"
+                       value="0" />
+            </td>
+            <td>
+                <input type="number"
+                       class="form-control display-order-input"
+                       name="WorkoutExercises[__index__].DisplayOrder"
+                       value="0" readonly />
+            </td>
+            <td>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-secondary move-up-button">Up</button>
+                    <button type="button" class="btn btn-outline-secondary move-down-button">Down</button>
+                    <button type="button" class="btn btn-outline-danger remove-exercise-button">X</button>
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- Add Motion Modal -->
+<div class="modal fade" id="addMotionModal" tabindex="-1" aria-labelledby="addMotionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addMotionModalLabel">Add Motion</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="newMotionName" class="form-label">Name</label>
+                    <input type="text" class="form-control" id="newMotionName" />
+                </div>
+                <div class="mb-3">
+                    <label for="newMotionMuscleGroup" class="form-label">Primary Muscle Group</label>
+                    <input type="text" class="form-control" id="newMotionMuscleGroup" />
+                </div>
+                <div class="mb-3">
+                    <label for="newMotionDescription" class="form-label">Description (optional)</label>
+                    <textarea class="form-control" id="newMotionDescription" rows="3"></textarea>
+                </div>
+                <div class="alert alert-info small mb-0">
+                    New motions are added to your library and may need admin approval before becoming defaults.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveMotionButton">Save Motion</button>
+            </div>
+        </div>
+    </div>
+</div>

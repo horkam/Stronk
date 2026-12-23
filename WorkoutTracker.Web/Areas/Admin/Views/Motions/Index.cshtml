@@ -1,0 +1,163 @@
+﻿@using WorkoutTracker.Web.Models.ViewModels.Admin
+@model AdminWorkoutMotionsIndexViewModel
+
+@{
+    ViewData["Title"] = "Motions";
+}
+
+<div class="container mt-4">
+    <h2>Motions</h2>
+
+    <p class="text-muted">
+        Approved motions are available site-wide and are managed by administrators.
+        User motions are created by users and are only available to their creator
+        in the workout builder until approved. Once approved, a user motion will
+        move into the Approved Motions list.
+    </p>
+
+    <div class="mb-3">
+        <a asp-action="Create" class="btn btn-primary">
+            Add Motion
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Approved motions -->
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success bg-opacity-10">
+                    <h5 class="mb-0">Approved Motions</h5>
+                    <small class="text-muted">
+                        These motions are treated as site-wide defaults.
+                    </small>
+                </div>
+                <div class="card-body p-0">
+                    @if (!Model.ApprovedMotions.Any())
+                    {
+                        <div class="p-3 text-muted">
+                            No approved motions yet.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Primary Muscle</th>
+                                        <th>Default</th>
+                                        <th>Created By</th>
+                                        <th style="width: 1%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var motion in Model.ApprovedMotions)
+                                    {
+                                        <tr>
+                                            <td>@motion.Name</td>
+                                            <td>@(motion.PrimaryMuscleGroup ?? "-")</td>
+                                            <td>
+                                                @if (motion.IsDefault)
+                                                {
+                                                    <span class="badge bg-primary">Default</span>
+                                                }
+                                            </td>
+                                            <td>@motion.CreatedByDisplayName</td>
+                                            <td class="text-nowrap">
+                                                <form asp-action="ToggleDefault"
+                                                      asp-route-id="@motion.Id"
+                                                      method="post"
+                                                      class="d-inline">
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-primary">
+                                                        @(motion.IsDefault ? "Unset Default" : "Set Default")
+                                                    </button>
+                                                </form>
+
+                                                <form asp-action="Approve"
+                                                      asp-route-id="@motion.Id"
+                                                      method="post"
+                                                      class="d-none">
+                                                    <!-- Approve not shown here because it is already approved -->
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- User motions (unapproved) -->
+        <div class="col-12 col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning bg-opacity-10">
+                    <h5 class="mb-0">User Motions (Pending Approval)</h5>
+                    <small class="text-muted">
+                        These motions are created by users and are only visible in their own
+                        workout builder until approved.
+                    </small>
+                </div>
+                <div class="card-body p-0">
+                    @if (!Model.UserMotions.Any())
+                    {
+                        <div class="p-3 text-muted">
+                            No user motions pending approval.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Primary Muscle</th>
+                                        <th>Created By</th>
+                                        <th style="width: 1%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var motion in Model.UserMotions)
+                                    {
+                                        <tr>
+                                            <td>@motion.Name</td>
+                                            <td>@(motion.PrimaryMuscleGroup ?? "-")</td>
+                                            <td>@motion.CreatedByDisplayName</td>
+                                            <td class="text-nowrap">
+                                                <form asp-action="Approve"
+                                                      asp-route-id="@motion.Id"
+                                                      method="post"
+                                                      class="d-inline">
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-success">
+                                                        Approve
+                                                    </button>
+                                                </form>
+
+                                                <form asp-action="ToggleDefault"
+                                                      asp-route-id="@motion.Id"
+                                                      method="post"
+                                                      class="d-inline">
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-primary"
+                                                            @(motion.IsDefault ? "" : "disabled")>
+                                                        Default
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
