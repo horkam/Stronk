@@ -1,3 +1,4 @@
 /.vs
 /WorkoutTracker.Web/bin
 /WorkoutTracker.Web/obj
+/WorkoutTracker.Web/app.db*

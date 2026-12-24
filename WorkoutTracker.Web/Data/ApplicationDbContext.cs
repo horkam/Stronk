@@ -66,40 +66,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         // We let Workout -> ScheduledWorkout stay cascade (default),
         // so deleting a Workout will delete its scheduled instances.
 
-        modelBuilder.Entity<UserConnection>()
-        .HasOne(x => x.RequesterUser)
-        .WithMany()
-        .HasForeignKey(x => x.RequesterUserId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<UserConnection>()
-            .HasOne(x => x.TargetUser)
-            .WithMany()
-            .HasForeignKey(x => x.TargetUserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<WorkoutExercise>()
-            .HasOne(x => x.Workout)
-            .WithMany(w => w.WorkoutExercises)
-            .HasForeignKey(x => x.WorkoutId);
-
-        modelBuilder.Entity<WorkoutExercise>()
-            .HasOne(x => x.WorkoutMotion)
-            .WithMany()
-            .HasForeignKey(x => x.WorkoutMotionId);
-
-        modelBuilder.Entity<Workout>()
-            .HasOne(w => w.OwnerUser)
-            .WithMany()
-            .HasForeignKey(w => w.OwnerUserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<ScheduledWorkout>()
-            .HasOne(sw => sw.User)
-            .WithMany()
-            .HasForeignKey(sw => sw.UserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
         // New: WorkoutSession
         modelBuilder.Entity<WorkoutSession>()
             .HasOne(s => s.User)
@@ -128,7 +94,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         modelBuilder.Entity<WorkoutSet>()
             .HasOne(ws => ws.WorkoutExercise)
-            .WithMany()
+            .WithMany(we => we.WorkoutSets)
             .HasForeignKey(ws => ws.WorkoutExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
 

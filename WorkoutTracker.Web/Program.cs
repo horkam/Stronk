@@ -1,21 +1,42 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using WorkoutTracker.Web.Data;
 using WorkoutTracker.Web.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Resolve a relative SQLite path against the content root so the database
+// travels with the app no matter which directory it is launched from.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+var sqliteConnectionString = new SqliteConnectionStringBuilder(connectionString);
+if (!Path.IsPathRooted(sqliteConnectionString.DataSource) && sqliteConnectionString.DataSource != ":memory:")
+{
+    sqliteConnectionString.DataSource = Path.Combine(builder.Environment.ContentRootPath, sqliteConnectionString.DataSource);
+}
+connectionString = sqliteConnectionString.ToString();
+
 // Add services to the container.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(connectionString));
 
-builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    // Default lockout
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.AllowedForNewUsers = true;
+});
 
 builder.Services
     .AddDefaultIdentity<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequiredLength = 6;
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
@@ -24,68 +45,50 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Seed Admin role and user
+// Apply pending migrations, then seed the default Admin role and user.
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    try
+    var context = services.GetRequiredService<ApplicationDbContext>();
+
+    await context.Database.MigrateAsync();
+
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
+    const string adminRoleName = "Admin";
+    const string defaultAdminEmail = "admin@workouttracker.local";
+    const string defaultAdminPassword = "Admin123!";
+
+    if (!await roleManager.RoleExistsAsync(adminRoleName))
     {
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        await roleManager.CreateAsync(new IdentityRole(adminRoleName));
+    }
 
-        const string adminRoleName = "Admin";
-        const string adminEmail = "horkam+workout@gmail.com";
-        const string adminPassword = "Admin123!"; // change and then change in DB after login
-
-        // Ensure Admin role exists
-        var roleExists = roleManager.RoleExistsAsync(adminRoleName).Result;
-        if (!roleExists)
+    var adminUser = await userManager.FindByEmailAsync(defaultAdminEmail);
+    if (adminUser == null)
+    {
+        adminUser = new ApplicationUser
         {
-            var roleResult = roleManager.CreateAsync(new IdentityRole(adminRoleName)).Result;
-            if (!roleResult.Succeeded)
-            {
-                throw new Exception("Failed to create Admin role: " +
-                    string.Join(", ", roleResult.Errors.Select(e => e.Description)));
-            }
-        }
+            UserName = defaultAdminEmail,
+            Email = defaultAdminEmail,
+            EmailConfirmed = true,
+            DisplayName = "Default Administrator"
+        };
 
-        // Ensure Admin user exists
-        var adminUser = userManager.FindByEmailAsync(adminEmail).Result;
-        if (adminUser == null)
+        var result = await userManager.CreateAsync(adminUser, defaultAdminPassword);
+        if (!result.Succeeded)
         {
-            adminUser = new ApplicationUser
-            {
-                UserName = adminEmail,
-                Email = adminEmail,
-                EmailConfirmed = true,
-                DisplayName = "Administrator"
-            };
-
-            var createUserResult = userManager.CreateAsync(adminUser, adminPassword).Result;
-            if (!createUserResult.Succeeded)
-            {
-                throw new Exception("Failed to create Admin user: " +
-                    string.Join(", ", createUserResult.Errors.Select(e => e.Description)));
-            }
-        }
-
-        // Ensure user is in Admin role
-        var inRole = userManager.IsInRoleAsync(adminUser, adminRoleName).Result;
-        if (!inRole)
-        {
-            var addToRoleResult = userManager.AddToRoleAsync(adminUser, adminRoleName).Result;
-            if (!addToRoleResult.Succeeded)
-            {
-                throw new Exception("Failed to add Admin user to Admin role: " +
-                    string.Join(", ", addToRoleResult.Errors.Select(e => e.Description)));
-            }
+            throw new Exception($"Failed to create Admin user: {string.Join(", ", result.Errors.Select(e => e.Description))}");
         }
     }
-    catch (Exception ex)
+
+    if (!await userManager.IsInRoleAsync(adminUser, adminRoleName))
     {
-        // You can log this if you like
-        Console.WriteLine("Error seeding admin user/role: " + ex.Message);
+        await userManager.AddToRoleAsync(adminUser, adminRoleName);
     }
+
+    Console.WriteLine("Database migrated and admin user seeded successfully.");
 }
 
 // Configure the HTTP request pipeline.
@@ -96,30 +99,23 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseRouting();
-
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
-// Area route FIRST
+// Area routes
 app.MapControllerRoute(
-        name: "areas",
-        pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
 // Default route
 app.MapControllerRoute(
-        name: "default",
-        pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
-app.MapRazorPages()
-   .WithStaticAssets();
+app.MapRazorPages();
 
 app.Run();
